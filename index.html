@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Interface Médecin</title>
+
+<style>
+body{
+  font-family: 'Roboto', Arial, sans-serif;
+  background:#f1f3f4;
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  margin:0;
+}
+
+.container{
+  background:white;
+  padding:50px;
+  border-radius:20px;
+  box-shadow:0 10px 40px rgba(0,0,0,.15);
+  text-align:center;
+  min-width:400px;
+}
+
+h1{
+  font-size:28px;
+  font-weight:500;
+  color:#202124;
+  margin-bottom:30px;
+}
+
+.info-row{
+  display:flex;
+  justify-content:space-between;
+  margin:20px 0;
+  padding:15px;
+  background:#f8f9fa;
+  border-radius:10px;
+}
+
+.label{
+  font-size:16px;
+  color:#5f6368;
+}
+
+.value{
+  font-size:36px;
+  font-weight:600;
+  color:#1a73e8;
+}
+
+.buttons{
+  margin-top:30px;
+}
+
+button{
+  font-size:18px;
+  padding:15px 40px;
+  border:none;
+  border-radius:10px;
+  cursor:pointer;
+  margin:5px;
+  transition:all 0.2s;
+}
+
+.btn-suivant{
+  background:#1a73e8;
+  color:white;
+}
+
+.btn-suivant:hover{
+  background:#1558b0;
+}
+
+.btn-reset{
+  background:#ea4335;
+  color:white;
+}
+
+.btn-reset:hover{
+  background:#d33828;
+}
+
+.init-box{
+  margin-bottom:30px;
+  padding:20px;
+  background:#e8f0fe;
+  border-radius:10px;
+}
+
+.init-box input{
+  font-size:18px;
+  padding:10px;
+  border:1px solid #dadce0;
+  border-radius:5px;
+  width:100px;
+  text-align:center;
+}
+
+.init-box button{
+  background:#34a853;
+  color:white;
+  margin-left:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>Gestion des tickets - Cabinet Médical</h1>
+  
+  <div class="init-box">
+    <input type="number" id="start" placeholder="Premier ticket" value="1">
+    <button onclick="initialiser()">Démarrer la journée</button>
+  </div>
+
+  <div class="info-row">
+    <div class="label">Patient en cours</div>
+    <div class="value" id="encours">-</div>
+  </div>
+
+  <div class="info-row">
+    <div class="label">Patient appelé</div>
+    <div class="value" id="appele">-</div>
+  </div>
+
+  <div class="buttons">
+    <button class="btn-suivant" onclick="suivant()">APPELER LE SUIVANT</button>
+    <button class="btn-reset" onclick="reset()">Réinitialiser</button>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCYkKPiypMYMNuTHZ1itXPGSpRwGql92ZA",
+  authDomain: "medecinetienne-a92d1.firebaseapp.com",
+  projectId: "medecinetienne-a92d1"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const ref = doc(db, "tickets", "etat");
+
+// Initialisation
+async function init() {
+  const snap = await getDoc(ref);
+  if (!snap.exists()) {
+    await setDoc(ref, {
+      en_cours: 0,
+      appele: 1,
+      prochain: 2
+    });
+  }
+}
+
+// Mise à jour temps réel
+onSnapshot(ref, (snap) => {
+  if (snap.exists()) {
+    const d = snap.data();
+    document.getElementById("encours").innerText = d.en_cours;
+    document.getElementById("appele").innerText = d.appele;
+  }
+});
+
+// Initialiser avec un numéro personnalisé
+async function initialiser() {
+  const start = parseInt(document.getElementById("start").value) || 1;
+  await setDoc(ref, {
+    en_cours: start - 1,
+    appele: start,
+    prochain: start + 1
+  });
+}
+
+// Passer au suivant
+async function suivant() {
+  const snap = await getDoc(ref);
+  if (snap.exists()) {
+    const d = snap.data();
+    await setDoc(ref, {
+      en_cours: d.appele,
+      appele: d.prochain,
+      prochain: d.prochain + 1
+    });
+  }
+}
+
+// Reset
+async function reset() {
+  if (confirm("Réinitialiser le système ?")) {
+    await setDoc(ref, {
+      en_cours: 0,
+      appele: 1,
+      prochain: 2
+    });
+  }
+}
+
+window.initialiser = initialiser;
+window.suivant = suivant;
+window.reset = reset;
+init();
+</script>
+
+</body>
+</html>
